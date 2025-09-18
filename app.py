@@ -3,7 +3,7 @@ import os
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
-from fuzzywuzzy import fuzz
+import difflib
 import re
 from werkzeug.utils import secure_filename
 
@@ -327,8 +327,8 @@ def compare_data(scheduler_df, billing_df, scheduler_name_col, scheduler_date_co
 
             # Check date tolerance first (±1 day)
             if abs((sched_row['date'] - bill_row['date']).days) <= 1:
-                # Calculate fuzzy name similarity
-                score = fuzz.ratio(sched_row['name'].lower(), bill_row['name'].lower())
+                # Calculate fuzzy name similarity using difflib
+                score = difflib.SequenceMatcher(None, sched_row['name'].lower(), bill_row['name'].lower()).ratio() * 100
 
                 if score >= 80 and score > best_score:
                     best_score = score
