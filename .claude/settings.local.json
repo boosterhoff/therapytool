@@ -27,7 +27,16 @@
       "Bash(rd:*)",
       "Bash(firebase init:*)",
       "Bash(git init:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git branch:*)",
+      "Bash(git remote add:*)",
+      "Bash(git push:*)",
+      "Bash(npm install:*)",
+      "Bash(railway login:*)",
+      "Bash(git remote set-url:*)",
+      "Bash(railway whoami:*)",
+      "Bash(railway up:*)"
     ],
     "deny": [],
     "ask": []
