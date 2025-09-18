@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Therapy Office Audit Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .upload-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .file-input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            border: 2px dashed #ddd;
+            border-radius: 4px;
+            background: white;
+        }
+        .submit-btn {
+            background: #3498db;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .submit-btn:hover {
+            background: #2980b9;
+        }
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .instructions, .requirements {
+            margin-top: 30px;
+            padding: 20px;
+            background: #e9ecef;
+            border-radius: 8px;
+        }
+        .note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Therapy Office Audit Tool</h1>
+            <p>Compare scheduler and billing reports to identify discrepancies</p>
+        </header>
+
+        <main>
+            <div class="note">
+                <strong>Note:</strong> This is a demonstration version. For full functionality including provider tracking and Excel report generation,
+                please contact us about the full deployment which requires upgraded Firebase hosting.
+            </div>
+
+            <!-- Upload Form -->
+            <section class="upload-section">
+                <h2>Upload Excel Files</h2>
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="file-input-group">
+                        <label for="scheduler_file">Scheduler Report (Excel):</label>
+                        <input type="file"
+                               id="scheduler_file"
+                               name="scheduler_file"
+                               accept=".xlsx,.xls"
+                               required>
+                        <small>Upload your appointment scheduler export</small>
+                    </div>
+
+                    <div class="file-input-group">
+                        <label for="billing_file">Billing Report (Excel):</label>
+                        <input type="file"
+                               id="billing_file"
+                               name="billing_file"
+                               accept=".xlsx,.xls"
+                               required>
+                        <small>Upload your billing/charge slip export</small>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Compare Reports</button>
+                </form>
+            </section>
+
+            <div id="results" style="display: none;">
+                <h2>Comparison Results</h2>
+                <div id="resultContent"></div>
+            </div>
+
+            <!-- Instructions -->
+            <section class="instructions">
+                <h3>Instructions</h3>
+                <ol>
+                    <li>Export your appointment scheduler data to Excel format</li>
+                    <li>Export your billing/charge slip data to Excel format</li>
+                    <li>Upload both files using the form above</li>
+                    <li>The tool will automatically detect name and date columns</li>
+                    <li>View comparison results with identified discrepancies</li>
+                </ol>
+                <p><strong>Note:</strong> This demo version processes files locally in your browser for privacy and security.</p>
+            </section>
+
+            <!-- Requirements -->
+            <section class="requirements">
+                <h3>File Requirements</h3>
+                <ul>
+                    <li>Excel format (.xlsx or .xls)</li>
+                    <li>Maximum file size: 16MB</li>
+                    <li>Files should contain patient names and appointment/billing dates</li>
+                    <li>Column headers should be in the first few rows</li>
+                </ul>
+            </section>
+        </main>
+
+        <footer style="text-align: center; margin-top: 30px; color: #666;">
+            <p>&copy; 2024 Therapy Office Audit Tool - Demo Version</p>
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const schedulerFile = document.getElementById('scheduler_file').files[0];
+            const billingFile = document.getElementById('billing_file').files[0];
+
+            if (!schedulerFile || !billingFile) {
+                showMessage('Please select both files.', 'error');
+                return;
+            }
+
+            showMessage('Processing files... This may take a moment.', 'info');
+
+            Promise.all([
+                readExcelFile(schedulerFile),
+                readExcelFile(billingFile)
+            ]).then(([schedulerData, billingData]) => {
+                const results = compareData(schedulerData, billingData);
+                displayResults(results);
+            }).catch(error => {
+                showMessage('Error processing files: ' + error.message, 'error');
+            });
+        });
+
+        function readExcelFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                        resolve(jsonData);
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function compareData(schedulerData, billingData) {
+            // Simple comparison logic for demo
+            const schedulerRecords = processData(schedulerData, 'scheduler');
+            const billingRecords = processData(billingData, 'billing');
+
+            let matches = 0;
+            let missingCharges = 0;
+            let missingAppointments = 0;
+
+            // Simple matching algorithm (demo version)
+            schedulerRecords.forEach(sched => {
+                const found = billingRecords.find(bill =>
+                    sched.name && bill.name &&
+                    sched.name.toLowerCase().includes(bill.name.toLowerCase().split(',')[0].toLowerCase())
+                );
+                if (found) {
+                    matches++;
+                } else {
+                    missingCharges++;
+                }
+            });
+
+            billingRecords.forEach(bill => {
+                const found = schedulerRecords.find(sched =>
+                    sched.name && bill.name &&
+                    sched.name.toLowerCase().includes(bill.name.toLowerCase().split(',')[0].toLowerCase())
+                );
+                if (!found) {
+                    missingAppointments++;
+                }
+            });
+
+            return {
+                totalAppointments: schedulerRecords.length,
+                totalCharges: billingRecords.length,
+                matches: matches,
+                missingCharges: missingCharges,
+                missingAppointments: missingAppointments,
+                matchPercentage: schedulerRecords.length > 0 ? Math.round((matches / schedulerRecords.length) * 100) : 0
+            };
+        }
+
+        function processData(data, type) {
+            if (!data || data.length < 2) return [];
+
+            // Find header row
+            let headerRow = 0;
+            let nameCol = -1;
+            let dateCol = -1;
+
+            for (let i = 0; i < Math.min(10, data.length); i++) {
+                const row = data[i];
+                if (!row) continue;
+
+                for (let j = 0; j < row.length; j++) {
+                    const cell = String(row[j] || '').toLowerCase();
+                    if (cell.includes('name') || cell.includes('patient')) {
+                        nameCol = j;
+                        headerRow = i;
+                    }
+                    if (cell.includes('date') || cell.includes('dos')) {
+                        dateCol = j;
+                        headerRow = i;
+                    }
+                }
+
+                if (nameCol >= 0 && dateCol >= 0) break;
+            }
+
+            if (nameCol < 0 || dateCol < 0) return [];
+
+            const records = [];
+            for (let i = headerRow + 1; i < data.length; i++) {
+                const row = data[i];
+                if (!row || !row[nameCol]) continue;
+
+                records.push({
+                    name: String(row[nameCol] || '').trim(),
+                    date: row[dateCol] || ''
+                });
+            }
+
+            return records.filter(r => r.name && r.name.length > 2);
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            const contentDiv = document.getElementById('resultContent');
+
+            contentDiv.innerHTML = `
+                <div style="background: #e8f5e8; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3>Summary</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div><strong>Total Appointments:</strong> ${results.totalAppointments}</div>
+                        <div><strong>Total Charges:</strong> ${results.totalCharges}</div>
+                        <div><strong>Matches Found:</strong> ${results.matches}</div>
+                        <div><strong>Missing Charges:</strong> ${results.missingCharges}</div>
+                        <div><strong>Missing Appointments:</strong> ${results.missingAppointments}</div>
+                        <div><strong>Match Percentage:</strong> ${results.matchPercentage}%</div>
+                    </div>
+                </div>
+                <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <p><strong>Demo Limitation:</strong> This browser-based version provides basic comparison statistics.
+                    The full version includes detailed record matching, provider tracking, fuzzy name matching,
+                    and Excel report generation with complete audit trails.</p>
+                    <p>For full functionality, please contact us about deploying the complete server-side version.</p>
+                </div>
+            `;
+
+            resultsDiv.style.display = 'block';
+            showMessage('Analysis complete! Results displayed below.', 'success');
+        }
+
+        function showMessage(text, type = 'info') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message' + (type === 'error' ? ' error' : '');
+            messageDiv.textContent = text;
+
+            const form = document.getElementById('uploadForm');
+            form.parentNode.insertBefore(messageDiv, form.nextSibling);
+
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

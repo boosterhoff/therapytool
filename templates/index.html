@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Therapy Office Audit Tool</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Therapy Office Audit Manager</h1>
+            <p>Compare scheduler and billing reports to identify discrepancies</p>
+        </header>
+
+        <main>
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="messages">
+                        {% for message in messages %}
+                            <div class="message">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Results Display -->
+            {% if results %}
+                <div class="results-section">
+                    <h2>Audit Results</h2>
+
+                    <!-- Summary -->
+                    <div class="summary-box">
+                        <h3>Summary</h3>
+                        <div class="summary-stats">
+                            <div class="stat">
+                                <span class="label">Total Appointments:</span>
+                                <span class="value">{{ results.summary.total_appointments }}</span>
+                            </div>
+                            <div class="stat">
+                                <span class="label">Total Charges:</span>
+                                <span class="value">{{ results.summary.total_charges }}</span>
+                            </div>
+                            <div class="stat">
+                                <span class="label">Matched Records:</span>
+                                <span class="value matched">{{ results.summary.matched_records }}</span>
+                            </div>
+                            <div class="stat">
+                                <span class="label">Missing Charges:</span>
+                                <span class="value missing">{{ results.summary.missing_charges }}</span>
+                            </div>
+                            <div class="stat">
+                                <span class="label">Missing Appointments:</span>
+                                <span class="value missing">{{ results.summary.missing_appointments }}</span>
+                            </div>
+                            <div class="stat">
+                                <span class="label">Match Percentage:</span>
+                                <span class="value">{{ results.summary.match_percentage }}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Download Report -->
+                    {% if results.report_filename %}
+                        <div class="download-section">
+                            <a href="{{ url_for('download', filename=results.report_filename) }}" class="download-btn">
+                                Download Full Report (Excel)
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    <!-- Matched Records -->
+                    {% if results.matched_records %}
+                        <div class="table-section">
+                            <h3>Matched Records ({{ results.matched_records|length }})</h3>
+                            <div class="table-container">
+                                <table class="results-table matched-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Scheduler Name</th>
+                                            <th>Scheduler Date</th>
+                                            <th>Scheduler Provider</th>
+                                            <th>Billing Name</th>
+                                            <th>Billing Date</th>
+                                            <th>Billing Provider</th>
+                                            <th>Match Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for record in results.matched_records[:10] %}
+                                            <tr>
+                                                <td>{{ record.scheduler_name }}</td>
+                                                <td>{{ record.scheduler_date }}</td>
+                                                <td>{{ record.scheduler_provider }}</td>
+                                                <td>{{ record.billing_name }}</td>
+                                                <td>{{ record.billing_date }}</td>
+                                                <td>{{ record.billing_provider }}</td>
+                                                <td class="match-type">{{ record.match_type }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                        {% if results.matched_records|length > 10 %}
+                                            <tr class="more-records">
+                                                <td colspan="7">... and {{ results.matched_records|length - 10 }} more records (see Excel report)</td>
+                                            </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Missing Charges -->
+                    {% if results.missing_charges %}
+                        <div class="table-section">
+                            <h3>Missing Charges ({{ results.missing_charges|length }})</h3>
+                            <div class="table-container">
+                                <table class="results-table missing-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Patient Name</th>
+                                            <th>Appointment Date</th>
+                                            <th>Provider</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for record in results.missing_charges[:10] %}
+                                            <tr>
+                                                <td>{{ record.name }}</td>
+                                                <td>{{ record.date }}</td>
+                                                <td>{{ record.provider }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                        {% if results.missing_charges|length > 10 %}
+                                            <tr class="more-records">
+                                                <td colspan="3">... and {{ results.missing_charges|length - 10 }} more records (see Excel report)</td>
+                                            </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Missing Appointments -->
+                    {% if results.missing_appointments %}
+                        <div class="table-section">
+                            <h3>Missing Appointments ({{ results.missing_appointments|length }})</h3>
+                            <div class="table-container">
+                                <table class="results-table missing-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Patient Name</th>
+                                            <th>Billing Date</th>
+                                            <th>Provider</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for record in results.missing_appointments[:10] %}
+                                            <tr>
+                                                <td>{{ record.name }}</td>
+                                                <td>{{ record.date }}</td>
+                                                <td>{{ record.provider }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                        {% if results.missing_appointments|length > 10 %}
+                                            <tr class="more-records">
+                                                <td colspan="3">... and {{ results.missing_appointments|length - 10 }} more records (see Excel report)</td>
+                                            </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="file-info">
+                        <p><strong>Scheduler File:</strong> {{ scheduler_file }}</p>
+                        <p><strong>Billing File:</strong> {{ billing_file }}</p>
+                    </div>
+                </div>
+            {% elif upload_success %}
+                <div class="success-section">
+                    <h2>Files Uploaded Successfully</h2>
+                    <div class="file-info">
+                        <p><strong>Scheduler File:</strong> {{ scheduler_file }}</p>
+                        <p><strong>Billing File:</strong> {{ billing_file }}</p>
+                    </div>
+                    <p class="next-step">Processing comparison...</p>
+                </div>
+            {% endif %}
+
+            <!-- Upload Form -->
+            <section class="upload-section">
+                <h2>Upload Excel Files</h2>
+                <form action="/compare" method="post" enctype="multipart/form-data" class="upload-form">
+                    <div class="file-input-group">
+                        <label for="scheduler_file">Scheduler Report (Excel):</label>
+                        <input type="file"
+                               id="scheduler_file"
+                               name="scheduler_file"
+                               accept=".xlsx,.xls"
+                               required>
+                        <small>Upload your appointment scheduler export</small>
+                    </div>
+
+                    <div class="file-input-group">
+                        <label for="billing_file">Billing Report (Excel):</label>
+                        <input type="file"
+                               id="billing_file"
+                               name="billing_file"
+                               accept=".xlsx,.xls"
+                               required>
+                        <small>Upload your billing/charge slip export</small>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Compare Reports</button>
+                </form>
+            </section>
+
+            <!-- Instructions -->
+            <section class="instructions">
+                <h3>Instructions</h3>
+                <ol>
+                    <li>Export your appointment scheduler data to Excel format</li>
+                    <li>Export your billing/charge slip data to Excel format</li>
+                    <li>Upload both files using the form above</li>
+                    <li>The tool will automatically detect name and date columns</li>
+                    <li>Download the comparison report with identified discrepancies</li>
+                </ol>
+            </section>
+
+            <!-- Requirements -->
+            <section class="requirements">
+                <h3>File Requirements</h3>
+                <ul>
+                    <li>Excel format (.xlsx or .xls)</li>
+                    <li>Maximum file size: 16MB</li>
+                    <li>Files should contain patient names and appointment/billing dates</li>
+                    <li>Column headers should be in the first row</li>
+                </ul>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 Therapy Office Audit Tool - Minimal Implementation</p>
+        </footer>
+    </div>
+</body>
+</html>

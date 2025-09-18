@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(python:*)",
+      "Bash(py --version)",
+      "Bash(py -m pip install:*)",
+      "Bash(py -m pip:*)",
+      "Bash(pip --version)",
+      "Bash(py:*)",
+      "Bash(dir)",
+      "Bash(dir templates)",
+      "Bash(dir uploads)",
+      "mcp__ide__executeCode",
+      "Bash(del debug_files.py debug_scheduler.py debug_row3.py debug_detect.py test_fix.py test_comparison.py)",
+      "Bash(firebase --version)",
+      "Bash(firebase login:*)",
+      "Bash(firebase projects:list:*)",
+      "Bash(firebase use:*)",
+      "Bash(firebase deploy:*)",
+      "Bash(firebase functions:config:set:*)",
+      "Bash(cat:*)",
+      "Bash(venvScripts:*)",
+      "Bash(venv\\Scripts\\activate.bat:*)",
+      "Bash(dir functions)",
+      "Bash(dir:*)",
+      "Bash(rd:*)",
+      "Bash(firebase init:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
